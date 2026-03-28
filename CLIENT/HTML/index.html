@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>THESIS Budget Tracker</title>
+    <link rel="stylesheet" href="../CSS/index.css" />
+    <link rel="manifest" href="../manifest.json" />
+  </head>
+  <body>
+    <div class="app-container">
+      <header>
+        <div class="header-top">
+          <div class="header-actions-left">
+            <button id="adminBtn" class="btn header-btn">
+              <span id="adminBtnText">Login</span>
+            </button>
+          </div>
+          <h1>Insight Dashboard</h1>
+          <div class="header-spacer"></div>
+        </div>
+
+        <div class="insight-card-wrapper">
+          <div class="insight-card">
+            <div class="chart-amount">
+              <span id="totalAmount">₱0.00</span>
+            </div>
+            <p class="chart-text">Total Collected</p>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <div class="section-header">
+          <h3>Top Categories</h3>
+        </div>
+        <div id="expensesList" class="expenses-list"></div>
+      </main>
+    </div>
+
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <div id="adminSidebar" class="admin-sidebar">
+      <div class="sidebar-header">
+        <h2>Admin Controls</h2>
+        <button id="closeSidebarBtn" class="btn-icon close-btn">✖</button>
+      </div>
+
+      <div class="sidebar-content">
+        <button
+          id="logoutBtn"
+          class="btn outline danger-outline full-width mb-20"
+        >
+          Logout of Admin
+        </button>
+
+        <div class="admin-section">
+          <h3>Manage Total Pool</h3>
+          <div class="input-group">
+            <select id="totalAction">
+              <option value="add">Add Funds</option>
+              <option value="deduct">Deduct Funds</option>
+              <option value="set">Set Exact Amount</option>
+            </select>
+            <input type="number" id="addFunds" placeholder="Amount (₱)" />
+            <button id="updateFundsBtn" class="btn">Update</button>
+            <button
+              id="resetTotalBtn"
+              class="btn outline danger-outline"
+              title="Reset Total to 0"
+            >
+              Clear Total
+            </button>
+          </div>
+        </div>
+
+        <div class="admin-section">
+          <h3>Allocate Specific Expense</h3>
+          <div class="input-group">
+            <select id="expenseSelect"></select>
+            <select id="allocateAction">
+              <option value="add">Add Funds</option>
+              <option value="deduct">Deduct Funds</option>
+            </select>
+            <input type="number" id="allocateAmount" placeholder="Amount (₱)" />
+            <button id="allocateBtn" class="btn">Apply</button>
+          </div>
+        </div>
+
+        <div class="admin-section">
+          <h3>Create New Expense</h3>
+          <div class="input-group">
+            <input type="text" id="newExpenseName" placeholder="Expense Name" />
+            <input
+              type="number"
+              id="newExpenseTarget"
+              placeholder="Target (₱)"
+            />
+            <button id="addExpenseBtn" class="btn">Create Goal</button>
+          </div>
+        </div>
+
+        <div class="admin-section">
+          <h3>Account Security</h3>
+          <div class="input-group">
+            <div class="password-wrapper" style="margin-bottom: 0">
+              <input
+                type="password"
+                id="newAdminPassword"
+                placeholder="New Master Password"
+              />
+              <button
+                id="toggleNewPasswordBtn"
+                class="toggle-password"
+                title="Show/Hide Password"
+                type="button"
+              >
+                👁️
+              </button>
+            </div>
+            <button id="changePasswordBtn" class="btn outline mt-10">
+              Change Password
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="loginModal" class="modal-overlay hidden">
+      <div class="modal-content">
+        <h3>Admin Access</h3>
+        <p>Please enter the master password to manage budgets.</p>
+
+        <div class="password-wrapper">
+          <input
+            type="password"
+            id="adminPasswordInput"
+            placeholder="Enter Password"
+          />
+          <button
+            id="togglePasswordBtn"
+            class="toggle-password"
+            title="Show/Hide Password"
+            type="button"
+          >
+            👁️
+          </button>
+        </div>
+
+        <div class="modal-actions">
+          <button id="cancelLoginBtn" class="btn outline">Cancel</button>
+          <button id="confirmLoginBtn" class="btn">Authenticate</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="../JS/index.js"></script>
+  </body>
+</html>

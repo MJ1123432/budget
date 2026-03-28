@@ -1,0 +1,15 @@
+{
+  "name": "THESIS Budget Tracker",
+  "short_name": "Budget",
+  "start_url": "./HTML/index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f6",
+  "theme_color": "#0984e3",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135673.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

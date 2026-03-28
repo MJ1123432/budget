@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "SERVER/server.js", "use": "@vercel/node" },
+    { "src": "CLIENT/**/*", "use": "@vercel/static" }
+  ],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/SERVER/server.js" },
+    { "source": "/(.*)", "destination": "/CLIENT/HTML/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    }
+  ]
+}

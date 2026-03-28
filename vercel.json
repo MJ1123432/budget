@@ -2,16 +2,17 @@
   "version": 2,
   "builds": [
     { "src": "SERVER/server.js", "use": "@vercel/node" },
-    { "src": "CLIENT/**/*", "use": "@vercel/static" }
+    { "src": "CLIENT/CSS/index.css", "use": "@vercel/static" },
+    { "src": "CLIENT/JS/index.js", "use": "@vercel/static" },
+    { "src": "CLIENT/HTML/index.html", "use": "@vercel/static" },
+    { "src": "CLIENT/manifest.json", "use": "@vercel/static" }
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/SERVER/server.js" },
+    { "source": "/CSS/index.css", "destination": "/CLIENT/CSS/index.css" },
+    { "source": "/JS/index.js", "destination": "/CLIENT/JS/index.js" },
+    { "source": "/manifest.json", "destination": "/CLIENT/manifest.json" },
+    { "source": "/", "destination": "/CLIENT/HTML/index.html" },
     { "source": "/(.*)", "destination": "/CLIENT/HTML/index.html" }
-  ],
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
-    }
   ]
 }

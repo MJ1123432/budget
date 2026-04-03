@@ -4,7 +4,7 @@ const isLocal =
 const API_URL = isLocal ? "http://localhost:3000/api/budget" : "/api/budget";
 const VERIFY_URL = isLocal ? "http://localhost:3000/api/verify" : "/api/verify";
 
-let appData = { totalCollected: 0, expenses: [] };
+let appData = { totalCollected: 0, expenses: [], history: [] };
 let isAdmin = false;
 let adminPassword = "";
 
@@ -33,10 +33,29 @@ function showToast(message, type = "success") {
   }, 3000);
 }
 
+function logActivity(dataObj, message) {
+  if (!dataObj.history) dataObj.history = [];
+
+  const dateStr = new Date().toLocaleString("en-PH", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  dataObj.history.unshift({
+    id: Date.now().toString(),
+    text: message,
+    date: dateStr,
+  });
+  if (dataObj.history.length > 40) dataObj.history.pop();
+}
+
 async function fetchData() {
   try {
     const response = await fetch(API_URL);
     appData = await response.json();
+    if (!appData.history) appData.history = [];
     renderUI();
   } catch (error) {
     showToast("Offline Mode: Unable to fetch fresh data", "error");
@@ -49,7 +68,6 @@ function renderUI() {
 
   const expensesList = document.getElementById("expensesList");
   const expenseSelect = document.getElementById("expenseSelect");
-
   expensesList.innerHTML = "";
   expenseSelect.innerHTML = '<option value="">-- Select an Expense --</option>';
 
@@ -66,24 +84,24 @@ function renderUI() {
     }
 
     const cardHTML = `
-            <div class="category-card" data-id="${exp.id}">
-                <div class="left-section">
-                    <div class="icon-wrap" style="color: ${colorSet.text}; background-color: ${colorSet.bg}">${icon}</div>
-                    <div class="name-bar-group">
-                        <div class="category-name">${exp.name}</div>
-                        <div class="progress-bar">
-                            <div class="progress-fill" style="width: ${percentage}%"></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="right-section">
-                    <div class="category-stats">
-                        ${percentage}% | ₱${exp.current.toLocaleString()} / ₱${exp.target.toLocaleString()}
-                    </div>
-                    ${deleteBtnHTML}
-                </div>
-            </div>
-        `;
+      <div class="category-card" data-id="${exp.id}">
+          <div class="left-section">
+              <div class="icon-wrap" style="color: ${colorSet.text}; background-color: ${colorSet.bg}">${icon}</div>
+              <div class="name-bar-group">
+                  <div class="category-name">${exp.name}</div>
+                  <div class="progress-bar">
+                      <div class="progress-fill" style="width: ${percentage}%"></div>
+                  </div>
+              </div>
+          </div>
+          <div class="right-section">
+              <div class="category-stats">
+                  ${percentage}% | ₱${exp.current.toLocaleString()} / ₱${exp.target.toLocaleString()}
+              </div>
+              ${deleteBtnHTML}
+          </div>
+      </div>
+    `;
 
     expensesList.insertAdjacentHTML("beforeend", cardHTML);
 
@@ -92,9 +110,39 @@ function renderUI() {
     option.innerText = exp.name;
     expenseSelect.appendChild(option);
   });
+
+  const historyList = document.getElementById("historyList");
+  const clearBtn = document.getElementById("clearHistoryBtn");
+  historyList.innerHTML = "";
+
+  if (appData.history.length === 0) {
+    historyList.innerHTML =
+      '<div class="history-empty">No recent activity yet.</div>';
+    clearBtn.style.display = "none"; // Hide clear button if empty
+  } else {
+    clearBtn.style.display = "block"; // Show clear button
+    appData.history.forEach((item) => {
+      historyList.insertAdjacentHTML(
+        "beforeend",
+        `
+              <div class="history-item" data-id="${item.id}">
+                  <div class="history-content">
+                      <span class="history-text">${item.text}</span>
+                      <span class="history-date">${item.date}</span>
+                  </div>
+                  <button class="delete-history-btn" title="Remove this record">✖</button>
+              </div>
+          `,
+      );
+    });
+  }
 }
 
 async function saveToDatabase(newData, newPassword = null) {
+  const backupData = JSON.parse(JSON.stringify(appData));
+  appData = newData;
+  renderUI();
+
   try {
     const response = await fetch(API_URL, {
       method: "POST",
@@ -105,15 +153,18 @@ async function saveToDatabase(newData, newPassword = null) {
     const result = await response.json();
     if (result.success) {
       appData = result.record;
-      renderUI();
-      showToast("Database updated successfully!", "success");
+      if (!appData.history) appData.history = [];
       return true;
     } else {
+      appData = backupData;
+      renderUI();
       showToast(result.error, "error");
       return false;
     }
   } catch (error) {
-    showToast("Server error", "error");
+    appData = backupData;
+    renderUI();
+    showToast("Server error. Reverted changes.", "error");
     return false;
   }
 }
@@ -148,7 +199,6 @@ const loginModal = document.getElementById("loginModal");
 const passInput = document.getElementById("adminPasswordInput");
 const togglePasswordBtn = document.getElementById("togglePasswordBtn");
 
-// View password for Login Modal
 togglePasswordBtn.addEventListener("click", () => {
   const type =
     passInput.getAttribute("type") === "password" ? "text" : "password";
@@ -156,7 +206,6 @@ togglePasswordBtn.addEventListener("click", () => {
   togglePasswordBtn.innerText = type === "password" ? "👁️" : "🙈";
 });
 
-// View password for Change Password sidebar section
 const newAdminPassword = document.getElementById("newAdminPassword");
 const toggleNewPasswordBtn = document.getElementById("toggleNewPasswordBtn");
 
@@ -167,7 +216,6 @@ toggleNewPasswordBtn.addEventListener("click", () => {
   toggleNewPasswordBtn.innerText = type === "password" ? "👁️" : "🙈";
 });
 
-// Main Header Button
 document.getElementById("adminBtn").addEventListener("click", () => {
   if (!isAdmin) {
     loginModal.classList.remove("hidden");
@@ -224,12 +272,16 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
 });
 
 // --- Admin Actions ---
-document.getElementById("addExpenseBtn").addEventListener("click", async () => {
+
+document.getElementById("addExpenseBtn").addEventListener("click", () => {
   const name = document.getElementById("newExpenseName").value.trim();
   const target = parseFloat(document.getElementById("newExpenseTarget").value);
 
   if (!name || isNaN(target) || target <= 0)
     return showToast("Enter valid name/target.", "error");
+
+  document.getElementById("newExpenseName").value = "";
+  document.getElementById("newExpenseTarget").value = "";
 
   const newData = { ...appData };
   newData.expenses.push({
@@ -238,14 +290,15 @@ document.getElementById("addExpenseBtn").addEventListener("click", async () => {
     target: target,
     current: 0,
   });
+  logActivity(
+    newData,
+    `Created new expense goal: ${name} (Target: ₱${target.toLocaleString()})`,
+  );
 
-  if (await saveToDatabase(newData)) {
-    document.getElementById("newExpenseName").value = "";
-    document.getElementById("newExpenseTarget").value = "";
-  }
+  saveToDatabase(newData);
 });
 
-document.getElementById("allocateBtn").addEventListener("click", async () => {
+document.getElementById("allocateBtn").addEventListener("click", () => {
   const expenseId = document.getElementById("expenseSelect").value;
   const amount = parseFloat(document.getElementById("allocateAmount").value);
   const action = document.getElementById("allocateAction").value;
@@ -258,55 +311,132 @@ document.getElementById("allocateBtn").addEventListener("click", async () => {
   const index = newData.expenses.findIndex((e) => e.id === expenseId);
 
   if (index !== -1) {
-    if (action === "add") newData.expenses[index].current += amount;
-    else
-      newData.expenses[index].current = Math.max(
-        0,
-        newData.expenses[index].current - amount,
-      );
+    const expName = newData.expenses[index].name;
 
-    if (await saveToDatabase(newData))
-      document.getElementById("allocateAmount").value = "";
+    if (action === "add") {
+      if (newData.totalCollected < amount) {
+        return showToast("Not enough funds in the Total Pool!", "error");
+      }
+      newData.totalCollected -= amount;
+      newData.expenses[index].current += amount;
+      logActivity(
+        newData,
+        `Allocated ₱${amount.toLocaleString()} to ${expName}`,
+      );
+    } else if (action === "deduct") {
+      const actualDeducted = Math.min(newData.expenses[index].current, amount);
+      newData.expenses[index].current -= actualDeducted;
+      newData.totalCollected += actualDeducted;
+      logActivity(
+        newData,
+        `Deducted ₱${actualDeducted.toLocaleString()} from ${expName} (Returned to Pool)`,
+      );
+    }
+
+    document.getElementById("allocateAmount").value = "";
+    saveToDatabase(newData);
   }
 });
 
-document
-  .getElementById("updateFundsBtn")
-  .addEventListener("click", async () => {
-    const amount = parseFloat(document.getElementById("addFunds").value);
-    const action = document.getElementById("totalAction").value;
+document.getElementById("updateFundsBtn").addEventListener("click", () => {
+  const amount = parseFloat(document.getElementById("addFunds").value);
+  const action = document.getElementById("totalAction").value;
 
-    if (isNaN(amount) || amount < 0)
-      return showToast("Enter a valid amount.", "error");
+  if (isNaN(amount) || amount < 0)
+    return showToast("Enter a valid amount.", "error");
 
-    const newData = { ...appData };
+  document.getElementById("addFunds").value = "";
 
-    if (action === "add") newData.totalCollected += amount;
-    else if (action === "deduct")
-      newData.totalCollected = Math.max(0, newData.totalCollected - amount);
-    else if (action === "set") newData.totalCollected = Math.max(0, amount);
+  const newData = { ...appData };
 
-    if (await saveToDatabase(newData))
-      document.getElementById("addFunds").value = "";
-  });
+  if (action === "add") {
+    newData.totalCollected += amount;
+    logActivity(newData, `Added ₱${amount.toLocaleString()} to the Total Pool`);
+  } else if (action === "deduct") {
+    const actualDeducted = Math.min(newData.totalCollected, amount);
+    newData.totalCollected -= actualDeducted;
+    logActivity(
+      newData,
+      `Deducted ₱${actualDeducted.toLocaleString()} from the Total Pool`,
+    );
+  } else if (action === "set") {
+    newData.totalCollected = Math.max(0, amount);
+    logActivity(
+      newData,
+      `Set Total Pool to exactly ₱${amount.toLocaleString()}`,
+    );
+  }
 
-document.getElementById("resetTotalBtn").addEventListener("click", async () => {
+  saveToDatabase(newData);
+});
+
+document.getElementById("resetTotalBtn").addEventListener("click", () => {
   if (confirm("Are you sure you want to clear the total amount collected?")) {
+    document.getElementById("addFunds").value = "";
     const newData = { ...appData };
     newData.totalCollected = 0;
-    if (await saveToDatabase(newData))
-      document.getElementById("addFunds").value = "";
+    logActivity(newData, `Cleared the Total Pool back to ₱0`);
+    saveToDatabase(newData);
   }
 });
 
-document.getElementById("expensesList").addEventListener("click", async (e) => {
+document.getElementById("expensesList").addEventListener("click", (e) => {
   const deleteBtn = e.target.closest(".delete-btn");
   if (deleteBtn) {
     const expenseId = deleteBtn.getAttribute("data-id");
-    if (confirm("Do you want to delete this?")) {
+    if (confirm("Do you want to delete this expense goal?")) {
       const newData = { ...appData };
+      const expName =
+        newData.expenses.find((exp) => exp.id === expenseId)?.name || "Unknown";
       newData.expenses = newData.expenses.filter((exp) => exp.id !== expenseId);
-      await saveToDatabase(newData);
+      logActivity(newData, `Deleted expense goal: ${expName}`);
+      saveToDatabase(newData);
+    }
+  }
+});
+
+// --- NEW: History Deletion & Clearing Logic ---
+
+// 1. Delete INDIVIDUAL history item
+document.getElementById("historyList").addEventListener("click", (e) => {
+  const deleteBtn = e.target.closest(".delete-history-btn");
+  if (deleteBtn) {
+    const historyItem = deleteBtn.closest(".history-item");
+    const historyId = historyItem.getAttribute("data-id");
+
+    if (confirm("Remove this record from your history?")) {
+      const newData = { ...appData };
+      newData.history = newData.history.filter((item) => item.id !== historyId);
+
+      if (isAdmin) {
+        // Admin saves it for everyone
+        saveToDatabase(newData);
+      } else {
+        // Member only clears it from their own screen
+        appData.history = newData.history;
+        renderUI();
+        showToast("Record removed from your screen.", "success");
+      }
+    }
+  }
+});
+
+// 2. Clear ALL history items
+document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+  if (appData.history.length === 0) return;
+
+  if (confirm("Are you sure you want to clear the entire history log?")) {
+    const newData = { ...appData };
+    newData.history = []; // Empty the history array
+
+    if (isAdmin) {
+      // Admin saves it for everyone
+      saveToDatabase(newData);
+    } else {
+      // Member only clears it from their own screen
+      appData.history = [];
+      renderUI();
+      showToast("History cleared from your screen.", "success");
     }
   }
 });
@@ -316,7 +446,6 @@ document
   .getElementById("changePasswordBtn")
   .addEventListener("click", async () => {
     const newPass = newAdminPassword.value.trim();
-
     if (!newPass) return showToast("Please enter a new password.", "error");
 
     if (
